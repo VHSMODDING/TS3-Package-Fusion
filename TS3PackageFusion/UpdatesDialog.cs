@@ -39,8 +39,8 @@ public sealed class UpdatesDialog : Window
             Child = new TextBlock
             {
                 Text = updates.Count == 1
-                    ? L.T("Un package de la liste ressemble à une version plus ancienne d’un autre. Décoche ce que tu veux garder.", "A package appears to be an older version of another. Uncheck any you want to keep.")
-                    : L.T($"{updates.Count:N0} packages de la liste ressemblent à des versions plus anciennes d’autres packages. Décoche ce que tu veux garder.", $"{updates.Count:N0} packages appear to be older versions of others. Uncheck any you want to keep."),
+                    ? L.T("Un package de la liste ressemble à une version plus ancienne d’un autre. Coche uniquement les fichiers que tu souhaites retirer après vérification.", "A package appears to be an older version of another. Select only files you want to remove after reviewing them.")
+                    : L.T($"{updates.Count:N0} packages de la liste ressemblent à des versions plus anciennes d’autres packages. Coche uniquement les fichiers que tu souhaites retirer après vérification.", $"{updates.Count:N0} packages appear to be older versions of others. Select only files you want to remove after reviewing them."),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = Brushes.White,
                 FontWeight = FontWeight.SemiBold

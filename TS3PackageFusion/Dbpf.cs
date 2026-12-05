@@ -27,6 +27,21 @@ public sealed class PackageDocument
     // Utilisé uniquement par les tests et les documents créés en mémoire.
     public byte[] Data { get; init; } = [];
     public List<PackageEntry> Entries { get; init; } = [];
+    public HashSet<PackageCategory> Categories { get; set; } = [PackageCategory.Unknown];
+    public byte[]? PreviewData { get; set; }
+    public Avalonia.Media.Imaging.Bitmap? Preview { get; set; }
+    public string CategoryText => string.Join(", ", Categories.Select(CategoryLabel));
+    public string Details => $"{CategoryText} · {Entries.Count:N0} {L.T("ressources", "resources")}" + (Note is null ? "" : $" — {Note}");
+    public static string CategoryLabel(PackageCategory category) => category switch
+    {
+        PackageCategory.Clothing => L.T("Vêtements", "Clothing"),
+        PackageCategory.Hair => L.T("Coiffures", "Hair"),
+        PackageCategory.Accessories => L.T("Accessoires", "Accessories"),
+        PackageCategory.Makeup => L.T("Maquillage et corps", "Makeup and body"),
+        PackageCategory.Objects => L.T("Meubles et objets", "Furniture and objects"),
+        PackageCategory.Mods => "Mods",
+        _ => L.T("Inconnue", "Unknown")
+    };
     public string Name => System.IO.Path.GetFileName(Path);
     /// <summary>Remarque affichée dans la liste, par exemple « ancienne version de … ».</summary>
     public string? Note { get; set; }

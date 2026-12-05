@@ -45,9 +45,9 @@ The original files are never modified.
 Every time packages are added, the app compares them and reports the ones that look like older versions of others, so an outdated file never ends up in the merge.
 
 - A green notice appears above the list, and each outdated file is labelled *ancienne version de …* in the list itself.
-- When the match is unambiguous, a dialog opens straight away with one checkbox per file: **Retirer les versions cochées** drops the older ones, **Tout garder** keeps everything. Conflicts caused by the older files disappear with them.
-- Two packages are treated as the same mod when their names match once the version number, filler words (`updated`, `final`, `copy`, …), duplicate suffixes such as `(1)` and punctuation are removed — or when they share at least 75% of their resources, which also catches a mod renamed between two versions. Those resource-only matches are shown as **à vérifier** and are not checked by default.
-- The newer file is chosen by version number read from the name, then by file date, then by the order in which it was added. With three versions of one mod, only the newest is kept and the other two are offered for removal.
+- When a possible match is found, a dialog opens with one unchecked checkbox per file: **Retirer les versions cochées** drops the older ones, **Tout garder** keeps everything. Conflicts caused by the older files disappear with them.
+- Two packages are only suggested as possible updates when their names match after normalization and both contain different version numbers. Similar names, shared resources, file dates and import order alone do not establish an update. Renamed or unversioned mods need manual review. Nothing is selected for removal by default.
+- The newer file is chosen by the version number in its name. With three versions of one mod, only the newest is kept and the other two are offered for removal.
 - Only file names and resource indexes are read, never the resource contents, so detection stays instant on large packages. A pair you have already decided on is not pre-selected again.
 
 ## Standalone
@@ -58,7 +58,6 @@ TS3 Package Fusion does not create any folder in your Documents. Packages extrac
 
 - The Sims 3 can become unstable with packages above 2 GB. The app offers to create numbered output packages before reaching that limit.
 - A resource conflict means two packages contain different data with the same DBPF resource key. It does not automatically mean one of the mods is broken.
-- An entry marked **à vérifier** in the updated-mods dialog is a guess based on shared resources alone: check it before removing the file.
 - Back up your Mods folder before testing a new merged package in game.
 
 ## Build from source

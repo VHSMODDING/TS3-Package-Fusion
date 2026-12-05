@@ -24,7 +24,7 @@ public sealed class UpdateDetectorTests
 
         Assert.Same(older, update.Older);
         Assert.Same(newer, update.Newer);
-        Assert.Equal(UpdateConfidence.Confident, update.Confidence);
+        Assert.Equal(UpdateConfidence.Probable, update.Confidence);
         Assert.Contains("3.0", update.Reason);
     }
 
@@ -43,15 +43,28 @@ public sealed class UpdateDetectorTests
     }
 
     [Fact]
-    public void Detects_a_renamed_update_from_shared_resources()
+    public void Shared_resources_alone_do_not_prove_a_renamed_update()
     {
         var older = Package("AwesomeMod.package", Range(1, 20));
         var newer = Package("Totalement autre chose.package", Range(1, 19));
+        Assert.Empty(UpdateDetector.Find([older, newer]));
+    }
 
-        var update = Assert.Single(UpdateDetector.Find([older, newer]));
+    [Fact]
+    public void Related_packages_are_not_grouped_through_a_shared_name_prefix()
+    {
+        var core = Package("TS2Critters.package", Range(1, 36));
+        var penguin = Package("TS2Critters_penguin.package", Range(100, 248));
+        var skunk = Package("TS2Critters_skunk.package", Range(500, 303));
+        Assert.Empty(UpdateDetector.Find([core, penguin, skunk]));
+    }
 
-        Assert.Equal(UpdateConfidence.Probable, update.Confidence);
-        Assert.True(update.SharedRatio > 0.9);
+    [Fact]
+    public void Similar_names_and_shared_resources_do_not_identify_variants_as_updates()
+    {
+        var first = Package("TS2Critters_penguin.package", Range(1, 20));
+        var second = Package("TS2Critters_skunk.package", Range(1, 20));
+        Assert.Empty(UpdateDetector.Find([first, second]));
     }
 
     [Fact]
@@ -70,16 +83,24 @@ public sealed class UpdateDetectorTests
     }
 
     [Fact]
-    public void Detects_a_redownloaded_copy_with_the_same_name()
+    public void Does_not_assume_a_redownloaded_copy_is_an_update()
     {
         var first = Package("Overwatch.package", Range(1, 30));
         var second = Package("Overwatch (1).package", Range(1, 30));
 
-        var update = Assert.Single(UpdateDetector.Find([first, second]));
+        Assert.Empty(UpdateDetector.Find([first, second]));
+    }
 
-        Assert.Same(first, update.Older);      // à versions égales, le dernier ajouté gagne
-        Assert.Same(second, update.Newer);
-        Assert.Equal(UpdateConfidence.Confident, update.Confidence);
+    [Fact]
+    public void Does_not_guess_order_when_one_version_is_missing()
+    {
+        Assert.Empty(UpdateDetector.Find([Package("Example.package", Range(1, 10)), Package("Example v2.package", Range(1, 10))]));
+    }
+
+    [Fact]
+    public void Does_not_order_equal_versions_by_import_order()
+    {
+        Assert.Empty(UpdateDetector.Find([Package("Example v2.package", Range(1, 10)), Package("Example v2 (1).package", Range(1, 10))]));
     }
 
     [Theory]

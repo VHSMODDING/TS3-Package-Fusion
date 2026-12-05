@@ -39,11 +39,55 @@ public partial class MainWindow : Window
         Localized11.Text = L.T("Les fichiers originaux ne sont jamais modifiés.", "Original files are never modified.");
         Localized12.Text = L.T("Dépose tes fichiers ici", "Drop your files here");
         Localized13.Text = L.T(".package, .sims3pack ou dossiers", ".package, .sims3pack or folders");
+        ViewMode.ItemsSource = new[] { L.T("Grandes icônes", "Large icons"), L.T("Petites icônes", "Small icons"), L.T("Liste", "List") };
+        ViewMode.SelectedIndex = 0;
+        CategoryFilter.ItemsSource = new[] { L.T("Toutes les catégories", "All categories") }.Concat(Enum.GetValues<PackageCategory>().Select(PackageDocument.CategoryLabel)).ToArray();
+        CategoryFilter.SelectedIndex = 0;
+        FilterHint.Text = L.T("Le filtre ne change pas les packages à fusionner.", "The filter does not change which packages are merged.");
         AddHandler(DragDrop.DragEnterEvent, OnDragOver);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DragLeaveEvent, (_, _) => DropOverlay.IsVisible = false);
         AddHandler(DragDrop.DropEvent, OnDrop);
+        ToolTip.SetTip(CheckAppUpdateButton, L.T("Vérifier les mises à jour de l’application", "Check for app updates"));
+        ToolTip.SetTip(AboutButton, L.T("À propos", "About"));
+        Opened += async (_, _) => await CheckAppUpdateAsync(false);
         Closed += (_, _) => CleanupExtractedPackages();
+    }
+
+    private async void ShowAbout(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await AboutDialog.ShowAboutAsync(this);
+
+    private async void CheckAppUpdate(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await CheckAppUpdateAsync(true);
+
+    private async Task CheckAppUpdateAsync(bool manual)
+    {
+        if (!CheckAppUpdateButton.IsEnabled) return;
+        CheckAppUpdateButton.IsEnabled = false;
+        ToolTip.SetTip(CheckAppUpdateButton, L.T("Vérification en cours…", "Checking for updates…"));
+        try
+        {
+            var version = await AppUpdateChecker.CheckAsync();
+            AppUpdateLink.IsVisible = version is not null;
+            if (version is not null)
+            {
+                AppUpdateLink.Content = L.T($"Version {version} disponible", $"Version {version} available");
+                ToolTip.SetTip(CheckAppUpdateButton, L.T("Une mise à jour est disponible", "An update is available"));
+            }
+            else ToolTip.SetTip(CheckAppUpdateButton, L.T("Application à jour", "App is up to date"));
+            if (manual) Status.Text = version is null ? L.T("L’application est à jour.", "The app is up to date.") : L.T($"Version {version} disponible.", $"Version {version} available.");
+        }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException or IOException)
+        {
+            ToolTip.SetTip(CheckAppUpdateButton, L.T("Vérification impossible", "Could not check for updates"));
+            if (manual) Status.Text = L.T("Vérification des mises à jour impossible.", "Could not check for updates.");
+        }
+        finally { CheckAppUpdateButton.IsEnabled = true; }
+    }
+
+    private void OpenAppUpdate(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppUpdateChecker.ReleasesUrl) { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        { Status.Text = L.T("Impossible d’ouvrir la page des versions.", "Could not open the releases page."); }
     }
 
     private void OnDragOver(object? sender, DragEventArgs e)
@@ -130,7 +174,14 @@ public partial class MainWindow : Window
         try
         {
             Status.Text = L.T($"Lecture de {System.IO.Path.GetFileName(path)}…", $"Reading {System.IO.Path.GetFileName(path)}…");
-            _packages.Add(await Task.Run(() => PackageDocument.Read(path)));
+            var package = await Task.Run(() => { var result = PackageDocument.Read(path); PackagePreview.Inspect(result); return result; });
+            if (package.PreviewData is { } preview)
+            {
+                try { package.Preview = new Avalonia.Media.Imaging.Bitmap(new MemoryStream(preview)); }
+                catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException) { }
+                package.PreviewData = null;
+            }
+            _packages.Add(package);
             _lastConflictChoices.Clear();
         }
         catch (Exception ex) { Status.Text = L.T($"Impossible d’ouvrir {System.IO.Path.GetFileName(path)} : {ex.Message}", $"Could not open {System.IO.Path.GetFileName(path)}: {ex.Message}"); }
@@ -160,6 +211,7 @@ public partial class MainWindow : Window
         if (PackageList.SelectedItem is PackageDocument package)
         {
             _packages.Remove(package);
+            package.Preview?.Dispose();
             _lastConflictChoices.Clear();
         }
         Refresh();
@@ -227,8 +279,22 @@ public partial class MainWindow : Window
     private void Refresh()
     {
         PackageList.ItemsSource = null;
-        PackageList.ItemsSource = _packages;
+        var selected = CategoryFilter.SelectedIndex;
+        PackageList.ItemsSource = selected <= 0 ? _packages.ToArray() : _packages.Where(p => p.Categories.Contains((PackageCategory)(selected - 1))).ToArray();
         Status.Text = L.T($"{_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} ressources", $"{_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} resources");
+    }
+
+    private void ViewModeChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (PackageList is null || ViewMode is null) return;
+        var mode = ViewMode.SelectedIndex;
+        PackageList.ItemsPanel = (Avalonia.Controls.ITemplate<Panel?>)Resources[mode == 2 ? "ListPanel" : "GridPanel"]!;
+        PackageList.ItemTemplate = (Avalonia.Controls.Templates.IDataTemplate)Resources[mode switch { 1 => "SmallItems", 2 => "ListItems", _ => "LargeItems" }]!;
+    }
+
+    private void FilterChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (PackageList is not null) Refresh();
     }
 
     private async Task UpdateInitialConflictsAsync()
@@ -267,14 +333,13 @@ public partial class MainWindow : Window
         UpdateNotice.IsVisible = _updates.Count > 0;
         if (_updates.Count > 0)
         {
-            var sure = _updates.Count(update => update.Confidence == UpdateConfidence.Confident);
             UpdateNoticeText.Text = _updates.Count == 1
                 ? L.T("🔄 1 package ressemble à une version plus ancienne d’un autre. Cliquer pour choisir.", "🔄 1 package appears to be an older version of another. Click to choose.")
-                : L.T($"🔄 {_updates.Count:N0} packages ressemblent à des versions plus anciennes ({sure:N0} sans ambiguïté). Cliquer pour choisir.", $"🔄 {_updates.Count:N0} packages appear to be older versions ({sure:N0} unambiguous). Click to choose.");
+                : L.T($"🔄 {_updates.Count:N0} packages semblent être d’anciennes versions. Cliquer pour vérifier.", $"🔄 {_updates.Count:N0} packages may be older versions. Click to review.");
         }
 
         var fresh = _updates.Where(update => !_answeredUpdates.Contains(Pair(update))).ToList();
-        if (offerToRemove && fresh.Any(update => update.Confidence == UpdateConfidence.Confident)) await AskAboutUpdatesAsync();
+        if (offerToRemove && fresh.Count > 0) await AskAboutUpdatesAsync();
     }
 
     private static string Pair(PackageUpdate update) => $"{update.Older.Path}\u0000{update.Newer.Path}";
@@ -284,14 +349,14 @@ public partial class MainWindow : Window
         if (_updates.Count == 0) return;
         var shown = _updates;
         var toRemove = await UpdatesDialog.Show(this, shown,
-            update => update.Confidence == UpdateConfidence.Confident && !_answeredUpdates.Contains(Pair(update)));
+            _ => false);
         foreach (var update in shown) _answeredUpdates.Add(Pair(update));
         if (toRemove.Count == 0)
         {
             Status.Text = L.T($"{shown.Count} mise(s) à jour signalée(s), aucun package retiré.", $"{shown.Count} update(s) found; no packages removed.");
             return;
         }
-        foreach (var update in toRemove) _packages.Remove(update.Older);
+        foreach (var update in toRemove) { _packages.Remove(update.Older); update.Older.Preview?.Dispose(); }
         _lastConflictChoices.Clear();
         Refresh();
         await UpdateInitialConflictsAsync();

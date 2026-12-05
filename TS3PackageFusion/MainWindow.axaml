@@ -1,10 +1,20 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="TS3PackageFusion.MainWindow" Title="TS3 Package Fusion - Gestionnaire de packages" Width="1040" Height="680" MinWidth="840" MinHeight="560" Background="#19244A" DragDrop.AllowDrop="True">
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:TS3PackageFusion" x:Class="TS3PackageFusion.MainWindow" Title="TS3 Package Fusion - Gestionnaire de packages" Width="1040" Height="680" MinWidth="840" MinHeight="560" Background="#19244A" DragDrop.AllowDrop="True">
+  <Window.Resources>
+    <ItemsPanelTemplate x:Key="GridPanel"><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+    <ItemsPanelTemplate x:Key="ListPanel"><VirtualizingStackPanel/></ItemsPanelTemplate>
+    <DataTemplate x:Key="LargeItems" x:DataType="local:PackageDocument"><StackPanel Width="116" Spacing="4"><Border Width="108" Height="108" Background="#D8ECFF" CornerRadius="4"><Grid><TextBlock Text="PACKAGE" Foreground="#527FC2" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11"/><Image Source="{Binding Preview}" Stretch="Uniform"/></Grid></Border><TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxHeight="50" FontSize="11"/><TextBlock Text="{Binding Details}" TextWrapping="Wrap" MaxHeight="46" FontSize="10"/></StackPanel></DataTemplate>
+    <DataTemplate x:Key="SmallItems" x:DataType="local:PackageDocument"><StackPanel Width="78" Spacing="4"><Border Width="64" Height="64" Background="#D8ECFF" CornerRadius="4"><Grid><TextBlock Text="PKG" Foreground="#527FC2" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11"/><Image Source="{Binding Preview}" Stretch="Uniform"/></Grid></Border><TextBlock Text="{Binding Name}" TextWrapping="Wrap" MaxHeight="48" FontSize="10"/><TextBlock Text="{Binding Details}" TextWrapping="Wrap" MaxHeight="36" FontSize="9"/></StackPanel></DataTemplate>
+    <DataTemplate x:Key="ListItems" x:DataType="local:PackageDocument"><Grid ColumnDefinitions="44,*" ColumnSpacing="8"><Border Width="40" Height="40" Background="#D8ECFF" CornerRadius="4"><Grid><TextBlock Text="PKG" Foreground="#527FC2" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="9"/><Image Source="{Binding Preview}" Stretch="Uniform"/></Grid></Border><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Details}" TextTrimming="CharacterEllipsis" FontSize="11"/></StackPanel></Grid></DataTemplate>
+  </Window.Resources>
   <Window.Styles>
     <Style Selector="Button.action"><Setter Property="Margin" Value="0,0,0,9"/><Setter Property="Padding" Value="12,9"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#122B5D"/><Setter Property="Background" Value="#A8D1FF"/><Setter Property="BorderBrush" Value="#E2F0FF"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="4"/></Style>
+    <Style Selector="Button.utility"><Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="CornerRadius" Value="18"/><Setter Property="Padding" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Background" Value="#D5EBFF"/><Setter Property="BorderBrush" Value="#6C9AD1"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Foreground" Value="#244F89"/></Style>
+    <Style Selector="Button.utility:pointerover"><Setter Property="Background" Value="#EAF5FF"/><Setter Property="BorderBrush" Value="#416DAA"/></Style>
+    <Style Selector="Button.utility:pressed"><Setter Property="Background" Value="#BCDDF8"/></Style>
     <Style Selector="Button.action:pointerover"><Setter Property="Background" Value="#CAE4FF"/></Style>
     <Style Selector="Button.merge"><Setter Property="Background" Value="#78D9A3"/><Setter Property="BorderBrush" Value="#D5FFE6"/><Setter Property="Foreground" Value="#113D2A"/></Style>
     <Style Selector="ListBox"><Setter Property="Background" Value="#B9DAFA"/><Setter Property="BorderBrush" Value="#527FC2"/><Setter Property="BorderThickness" Value="2"/><Setter Property="CornerRadius" Value="4"/><Setter Property="Padding" Value="6"/></Style>
-    <Style Selector="ListBoxItem"><Setter Property="Foreground" Value="#173A76"/><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="8,7"/></Style>
+    <Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Foreground" Value="#173A76"/><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="8,7"/></Style>
     <Style Selector="ListBoxItem:pointerover"><Setter Property="Background" Value="#D8ECFF"/></Style>
     <Style Selector="ListBoxItem:selected"><Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="#79A05B"/></Style>
   </Window.Styles>
@@ -14,16 +24,27 @@
       <Grid RowDefinitions="Auto,Auto,*,Auto">
         <StackPanel HorizontalAlignment="Center" Spacing="5"><Border Width="140" Height="140" Background="#D5EBFF" BorderBrush="#4C78C1" BorderThickness="3" CornerRadius="70"><Image Source="avares://TS3PackageFusion/Assets/Sims3Plumbob.png" Stretch="Uniform" Margin="19"/></Border><TextBlock Text="TS3 Package Fusion" FontSize="18" FontWeight="Bold" Foreground="#153775" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/></StackPanel>
         <StackPanel Grid.Row="1" Margin="0,26,0,0"><TextBlock Text="PACKAGES" FontWeight="Bold" Foreground="#204782" Margin="4,0,0,8"/><Button Classes="action" Name="Localized1" Content="Ajouter des packages" Click="AddPackages"/><Button Classes="action" Name="Localized2" Content="Importer des Sims3Pack" Click="ImportSims3Packs"/></StackPanel>
-        
+        <StackPanel Grid.Row="3" Spacing="4" Margin="0,10,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Classes="utility" Name="CheckAppUpdateButton" Click="CheckAppUpdate">
+              <Viewbox Width="19" Height="19"><Canvas Width="24" Height="24">
+                <Path Data="M 4.7,10 A 7.5,7.5 0 0 1 17.9,6.6 L 19.5,8.2 M 19.5,4.8 L 19.5,8.2 L 16.1,8.2 M 19.3,14 A 7.5,7.5 0 0 1 6.1,17.4 L 4.5,15.8 M 4.5,19.2 L 4.5,15.8 L 7.9,15.8" Stroke="#244F89" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
+              </Canvas></Viewbox>
+            </Button>
+            <Button Classes="utility" Name="AboutButton" Click="ShowAbout"><TextBlock Text="?" FontSize="19" FontWeight="SemiBold" Foreground="#244F89"/></Button>
+          </StackPanel>
+          <Button Name="AppUpdateLink" IsVisible="False" Background="Transparent" Padding="2" BorderThickness="0" HorizontalContentAlignment="Left" Click="OpenAppUpdate"/>
+        </StackPanel>
       </Grid>
     </Border>
     <Border Grid.Column="2" Background="#D8ECFF" BorderBrush="#91C4FA" BorderThickness="2" CornerRadius="8" Padding="12">
-      <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
         <Border Background="#405F9F" CornerRadius="5" Padding="11"><Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Name="Localized3" Text="PACKAGES À FUSIONNER" Foreground="#BEE2FF" FontSize="12" FontWeight="Bold"/><TextBlock Name="Localized4" Text="Choisis les fichiers à fusionner" Foreground="White" FontSize="19" FontWeight="SemiBold"/></StackPanel><Image Grid.Column="1" Source="avares://TS3PackageFusion/Assets/Sims3Plumbob.png" Width="42" Height="42" Stretch="Uniform"/></Grid></Border>
         <Border Name="UpdateNotice" Grid.Row="1" IsVisible="False" Background="#D6F5E2" BorderBrush="#3E9E6C" BorderThickness="1" Padding="8" Margin="0,10,0,0" CornerRadius="4"><Button HorizontalAlignment="Left" Click="ShowUpdates" Background="Transparent" BorderThickness="0" Padding="0"><TextBlock Name="UpdateNoticeText" Foreground="#1B5B3C" TextWrapping="Wrap"/></Button></Border>
         <Border Name="ConflictNotice" Grid.Row="2" IsVisible="False" Background="#FFF3C5" BorderBrush="#D69E23" BorderThickness="1" Padding="8" Margin="0,10,0,8" CornerRadius="4"><Button HorizontalAlignment="Left" Click="ShowInitialConflicts" Background="Transparent" BorderThickness="0" Padding="0"><TextBlock Name="ConflictNoticeText" Foreground="#735500" TextWrapping="Wrap"/></Button></Border>
-        <ListBox Name="PackageList" Grid.Row="3"/>
-        <StackPanel Grid.Row="4" Margin="0,10,0,0" Spacing="6">
+        <StackPanel Grid.Row="3" Margin="0,8,0,8" Spacing="4"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"><ComboBox Name="CategoryFilter" HorizontalAlignment="Stretch" SelectionChanged="FilterChanged"/><ComboBox Grid.Column="1" Name="ViewMode" SelectionChanged="ViewModeChanged"/></Grid><TextBlock Name="FilterHint" FontSize="11" Foreground="#365B8F" TextWrapping="Wrap"/></StackPanel>
+        <ListBox Name="PackageList" Grid.Row="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsPanel="{StaticResource GridPanel}" ItemTemplate="{StaticResource LargeItems}"/>
+        <StackPanel Grid.Row="5" Margin="0,10,0,0" Spacing="6">
           <StackPanel Name="MergeProgressArea" IsVisible="False" Spacing="3">
             <Grid ColumnDefinitions="*,Auto"><TextBlock Name="MergeProgressText" Foreground="#24487A" Text="Fusion en préparation..."/><TextBlock Name="MergeProgressPercent" Grid.Column="1" Foreground="#24487A" FontWeight="SemiBold"/></Grid>
             <ProgressBar Name="MergeProgressBar" Minimum="0" Maximum="100" Height="10"/>

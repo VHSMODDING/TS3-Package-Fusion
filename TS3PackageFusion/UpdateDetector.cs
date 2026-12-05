@@ -18,8 +18,8 @@ public sealed record PackageUpdate(PackageDocument Older, PackageDocument Newer,
 }
 
 /// <summary>
-/// Repère les packages de la liste qui sont deux versions du même mod : même nom à la version près,
-/// ou large recouvrement de clés de ressources. Aucun contenu n'est lu, seuls l'index et le nom comptent.
+/// Repère les packages portant le même nom une fois les versions et suffixes de copie retirés.
+/// Les noms simplement proches et les ressources communes ne suffisent pas à établir une mise à jour.
 /// </summary>
 public static class UpdateDetector
 {
@@ -36,70 +36,36 @@ public static class UpdateDetector
     // suffixes de doublon : « (1) », « - 2 », « .package.package »
     private static readonly Regex DuplicateSuffix = new(@"\((\d+)\)\s*$|[ _-]+\d+\s*$", RegexOptions.Compiled);
 
-    private const double MinSharedRatioAlone = 0.75;   // sans indice dans le nom, il faut un très large recouvrement
-    private const double MinSharedRatioNearName = 0.2; // nom proche : un recouvrement partiel suffit
-    private const int MinSharedResources = 4;          // deux mods minuscules peuvent partager une ressource par hasard
-
     public static List<PackageUpdate> Find(IReadOnlyList<PackageDocument> packages)
     {
         var updates = new List<PackageUpdate>();
         if (packages.Count < 2) return updates;
 
-        var keys = packages.Select(p => new HashSet<ResourceKey>(p.Entries.Select(e => e.Key))).ToArray();
-        var canonical = packages.Select(p => Canonical(p.Name)).ToArray();
-        var versions = packages.Select(p => ParseVersion(p.Name)).ToArray();
-        var times = packages.Select(WriteTime).ToArray();
-
-        // paires candidates + composantes connexes : trois versions d'un mod forment un seul groupe
-        var pairs = new Dictionary<(int, int), (UpdateConfidence Confidence, double Ratio)>();
-        var parent = Enumerable.Range(0, packages.Count).ToArray();
-        for (var a = 0; a < packages.Count; a++)
-        for (var b = a + 1; b < packages.Count; b++)
+        var items = packages.Select(package => new
         {
-            var verdict = Compare(canonical[a], canonical[b], keys[a], keys[b]);
-            if (verdict is null) continue;
-            pairs[(a, b)] = verdict.Value;
-            Union(parent, a, b);
-        }
-        if (pairs.Count == 0) return updates;
+            Package = package,
+            Name = Canonical(package.Name),
+            Version = ParseVersion(package.Name),
+            Keys = new HashSet<ResourceKey>(package.Entries.Select(e => e.Key))
+        }).Where(item => item.Name.Length >= 4 && item.Version is not null).ToArray();
 
-        foreach (var group in Enumerable.Range(0, packages.Count).GroupBy(i => Find(parent, i)))
+        foreach (var group in items.GroupBy(item => item.Name))
         {
             var members = group.ToArray();
             if (members.Length < 2) continue;
             var newest = members[0];
-            foreach (var member in members.Skip(1))
-                if (IsNewer(member, newest, versions, times)) newest = member;
-
-            foreach (var older in members.Where(index => index != newest))
+            foreach (var candidate in members.Skip(1))
+                if (CompareVersions(candidate.Version, newest.Version) > 0) newest = candidate;
+            foreach (var older in members)
             {
-                var pair = pairs.TryGetValue((Math.Min(older, newest), Math.Max(older, newest)), out var found)
-                    ? found
-                    : (Confidence: UpdateConfidence.Probable, Ratio: SharedRatio(keys[older], keys[newest]));
-                updates.Add(new PackageUpdate(packages[older], packages[newest], pair.Confidence, pair.Ratio,
-                    Reason(older, newest, versions, times)));
+                // Equal or unversioned files cannot be ordered reliably by date or import order.
+                if (CompareVersions(older.Version, newest.Version) >= 0) continue;
+                updates.Add(new PackageUpdate(older.Package, newest.Package, UpdateConfidence.Probable,
+                    SharedRatio(older.Keys, newest.Keys),
+                    L.T($"version {Format(newest.Version)} au lieu de {Format(older.Version)}", $"version {Format(newest.Version)} instead of {Format(older.Version)}")));
             }
         }
-        return updates
-            .OrderByDescending(update => update.Confidence)
-            .ThenBy(update => update.Newer.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    /// <summary>Décide si deux packages sont deux versions du même mod, et avec quelle certitude.</summary>
-    private static (UpdateConfidence, double)? Compare(string firstName, string secondName, HashSet<ResourceKey> firstKeys, HashSet<ResourceKey> secondKeys)
-    {
-        var ratio = SharedRatio(firstKeys, secondKeys);
-        var shared = firstKeys.Count(secondKeys.Contains);
-        var sameName = firstName.Length >= 4 && firstName == secondName;
-        var nearName = !sameName && firstName.Length >= 8 && secondName.Length >= 8
-                       && (firstName.StartsWith(secondName, StringComparison.Ordinal) || secondName.StartsWith(firstName, StringComparison.Ordinal));
-
-        if (sameName) return (UpdateConfidence.Confident, ratio);
-        if (nearName && ratio >= MinSharedRatioNearName) return (UpdateConfidence.Confident, ratio);
-        if (ratio >= MinSharedRatioAlone && shared >= MinSharedResources) return (UpdateConfidence.Probable, ratio);
-        if (nearName) return (UpdateConfidence.Probable, ratio);
-        return null;
+        return updates.OrderBy(update => update.Newer.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private static double SharedRatio(HashSet<ResourceKey> first, HashSet<ResourceKey> second)
@@ -107,26 +73,6 @@ public static class UpdateDetector
         var smaller = Math.Min(first.Count, second.Count);
         if (smaller == 0) return 0;
         return (double)first.Count(second.Contains) / smaller;
-    }
-
-    private static bool IsNewer(int candidate, int reference, IReadOnlyList<int[]?> versions, IReadOnlyList<DateTime?> times)
-    {
-        var byVersion = CompareVersions(versions[candidate], versions[reference]);
-        if (byVersion != 0) return byVersion > 0;
-        if (times[candidate] is { } a && times[reference] is { } b && Math.Abs((a - b).TotalSeconds) > 1) return a > b;
-        if (versions[candidate] is not null && versions[reference] is null) return true;
-        if (versions[candidate] is null && versions[reference] is not null) return false;
-        return candidate > reference;   // à défaut : le dernier ajouté
-    }
-
-    private static string Reason(int older, int newer, IReadOnlyList<int[]?> versions, IReadOnlyList<DateTime?> times)
-    {
-        if (CompareVersions(versions[newer], versions[older]) > 0)
-            return L.T($"version {Format(versions[newer])} au lieu de {Format(versions[older])}", $"version {Format(versions[newer])} instead of {Format(versions[older])}");
-        if (times[newer] is { } a && times[older] is { } b && Math.Abs((a - b).TotalSeconds) > 1)
-            return L.T($"fichier plus récent ({a:dd/MM/yyyy})", $"newer file ({a:d})");
-        if (versions[newer] is not null && versions[older] is null) return L.T($"version {Format(versions[newer])} face à un fichier sans version", $"version {Format(versions[newer])} versus an unversioned file");
-        return L.T("ajouté après", "added later");
     }
 
     private static int CompareVersions(int[]? first, int[]? second)
@@ -178,23 +124,4 @@ public static class UpdateDetector
         return name;
     }
 
-    private static DateTime? WriteTime(PackageDocument package)
-    {
-        try { return package.Path.Length > 0 && File.Exists(package.Path) ? File.GetLastWriteTimeUtc(package.Path) : null; }
-        catch (IOException) { return null; }
-        catch (UnauthorizedAccessException) { return null; }
-    }
-
-    private static int Find(int[] parent, int index)
-    {
-        while (parent[index] != index) index = parent[index] = parent[parent[index]];
-        return index;
-    }
-
-    private static void Union(int[] parent, int first, int second)
-    {
-        var a = Find(parent, first);
-        var b = Find(parent, second);
-        if (a != b) parent[Math.Max(a, b)] = Math.Min(a, b);
-    }
 }
