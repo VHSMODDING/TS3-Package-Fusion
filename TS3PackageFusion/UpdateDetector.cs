@@ -13,8 +13,8 @@ public enum UpdateConfidence { Probable, Confident }
 /// <summary>Un package qui paraît être une version plus ancienne d'un autre package de la liste.</summary>
 public sealed record PackageUpdate(PackageDocument Older, PackageDocument Newer, UpdateConfidence Confidence, double SharedRatio, string Reason)
 {
-    public string SharedText => SharedRatio <= 0 ? "aucune ressource commune" : $"{SharedRatio * 100:N0} % de ressources communes";
-    public override string ToString() => $"{Newer.Name} remplace {Older.Name} — {Reason}, {SharedText}";
+    public string SharedText => SharedRatio <= 0 ? L.T("aucune ressource commune", "no shared resources") : L.T($"{SharedRatio * 100:N0} % de ressources communes", $"{SharedRatio * 100:N0} % shared resources");
+    public override string ToString() => L.T($"{Newer.Name} remplace {Older.Name} — {Reason}, {SharedText}", $"{Newer.Name} replaces {Older.Name} — {Reason}, {SharedText}");
 }
 
 /// <summary>
@@ -122,11 +122,11 @@ public static class UpdateDetector
     private static string Reason(int older, int newer, IReadOnlyList<int[]?> versions, IReadOnlyList<DateTime?> times)
     {
         if (CompareVersions(versions[newer], versions[older]) > 0)
-            return $"version {Format(versions[newer])} au lieu de {Format(versions[older])}";
+            return L.T($"version {Format(versions[newer])} au lieu de {Format(versions[older])}", $"version {Format(versions[newer])} instead of {Format(versions[older])}");
         if (times[newer] is { } a && times[older] is { } b && Math.Abs((a - b).TotalSeconds) > 1)
-            return $"fichier plus récent ({a:dd/MM/yyyy})";
-        if (versions[newer] is not null && versions[older] is null) return $"version {Format(versions[newer])} face à un fichier sans version";
-        return "ajouté après";
+            return L.T($"fichier plus récent ({a:dd/MM/yyyy})", $"newer file ({a:d})");
+        if (versions[newer] is not null && versions[older] is null) return L.T($"version {Format(versions[newer])} face à un fichier sans version", $"version {Format(versions[newer])} versus an unversioned file");
+        return L.T("ajouté après", "added later");
     }
 
     private static int CompareVersions(int[]? first, int[]? second)

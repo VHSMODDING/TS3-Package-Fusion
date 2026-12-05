@@ -13,7 +13,7 @@ public sealed class ConflictDialog : Window
 {
     private readonly CheckBox _ignoreAll = new()
     {
-        Content = "Ne rien faire pour tous les conflits suivants",
+        Content = L.T("Ne rien faire pour tous les conflits suivants", "Do nothing for all remaining conflicts"),
         IsChecked = true,
         Foreground = Brush.Parse("#173A76")
     };
@@ -30,7 +30,7 @@ public sealed class ConflictDialog : Window
 
     private ConflictDialog(string first, string second, ResourceKey key, int number)
     {
-        Title = "Conflit de package";
+        Title = L.T("Conflit de package", "Package conflict");
         Width = 720;
         Height = 390;
         MinWidth = 620;
@@ -42,7 +42,7 @@ public sealed class ConflictDialog : Window
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
         header.Children.Add(new TextBlock
         {
-            Text = $"Conflit {number}",
+            Text = L.T($"Conflit {number}", $"Conflict {number}"),
             FontWeight = FontWeight.Bold,
             FontSize = 19,
             Foreground = Brush.Parse("#173A76")
@@ -58,7 +58,7 @@ public sealed class ConflictDialog : Window
             Foreground = Brush.Parse("#173A76"),
             BorderBrush = Brush.Parse("#E2F0FF")
         };
-        ToolTip.SetTip(help, "Aide : quel choix utiliser ?");
+        ToolTip.SetTip(help, L.T("Aide : quel choix utiliser ?", "Help: which option should I choose?"));
         help.Click += (_, _) => _helpPanel.IsVisible = !_helpPanel.IsVisible;
         Grid.SetColumn(help, 1);
         header.Children.Add(help);
@@ -66,7 +66,7 @@ public sealed class ConflictDialog : Window
 
         panel.Children.Add(new TextBlock
         {
-            Text = "Deux packages contiennent une version différente de la même ressource.",
+            Text = L.T("Deux packages contiennent une version différente de la même ressource.", "Two packages contain different versions of the same resource."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush.Parse("#173A76")
         });
@@ -80,7 +80,7 @@ public sealed class ConflictDialog : Window
             Padding = new Thickness(11),
             Child = new TextBlock
             {
-                Text = $"A - {first}\nB - {second}\n\nRessource : {key}",
+                Text = L.T($"A - {first}\nB - {second}\n\nRessource : {key}", $"A - {first}\nB - {second}\n\nResource: {key}"),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = Brush.Parse("#173A76")
             }
@@ -89,10 +89,10 @@ public sealed class ConflictDialog : Window
 
         _helpPanel.Child = new TextBlock
         {
-            Text = "Vous ne savez pas quoi choisir ? Cliquez simplement sur « Continuer ». " +
+            Text = L.T("Vous ne savez pas quoi choisir ? Cliquez simplement sur « Continuer ». " +
                    "Cela garde la ressource A dans le nouveau package et ignore le doublon B. " +
                    "Vos fichiers d’origine ne sont jamais modifiés.\n\n" +
-                   "Garder A ou Garder B est utile seulement si vous savez quelle version doit remplacer l’autre.",
+                   "Garder A ou Garder B est utile seulement si vous savez quelle version doit remplacer l’autre.", "Not sure what to choose? Click Continue. This keeps resource A in the new package and ignores duplicate B. Your original files are never modified.\n\nChoose Keep A or Keep B if you know which version should replace the other."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush.Parse("#173A76")
         };
@@ -100,9 +100,9 @@ public sealed class ConflictDialog : Window
         panel.Children.Add(_ignoreAll);
 
         var buttons = new WrapPanel { Orientation = Orientation.Horizontal };
-        AddButton(buttons, "Continuer (ne rien faire)", ConflictAction.KeepExisting, true);
-        AddButton(buttons, "Garder A", ConflictAction.KeepExisting, false);
-        AddButton(buttons, "Garder B", ConflictAction.KeepNew, false);
+        AddButton(buttons, L.T("Continuer (ne rien faire)", "Continue (do nothing)"), ConflictAction.KeepExisting, true);
+        AddButton(buttons, L.T("Garder A", "Keep A"), ConflictAction.KeepExisting, false);
+        AddButton(buttons, L.T("Garder B", "Keep B"), ConflictAction.KeepNew, false);
         AddCancelButton(buttons);
         panel.Children.Add(buttons);
         Content = panel;
@@ -128,7 +128,7 @@ public sealed class ConflictDialog : Window
     {
         var button = new Button
         {
-            Content = "Annuler la fusion",
+            Content = L.T("Annuler la fusion", "Cancel merge"),
             Margin = new Thickness(0, 0, 8, 4),
             Padding = new Thickness(12, 8),
             Background = Brush.Parse("#DFE9F7"),

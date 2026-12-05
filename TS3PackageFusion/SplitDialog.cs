@@ -11,7 +11,7 @@ public sealed class SplitDialog : Window
 {
     private SplitDialog()
     {
-        Title = "Fusion trop volumineuse";
+        Title = L.T("Fusion trop volumineuse", "Merge is too large");
         Width = 540;
         Height = 230;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -27,7 +27,7 @@ public sealed class SplitDialog : Window
             Padding = new Thickness(12),
             Child = new TextBlock
             {
-                Text = "Le package fusionné dépasserait 2 Go, la limite recommandée pour Les Sims 3.",
+                Text = L.T("Le package fusionné dépasserait 2 Go, la limite recommandée pour Les Sims 3.", "The merged package would exceed 2 GB, the recommended limit for The Sims 3."),
                 TextWrapping = TextWrapping.Wrap,
                 FontWeight = FontWeight.Bold,
                 Foreground = Brush.Parse("#735500")
@@ -35,14 +35,14 @@ public sealed class SplitDialog : Window
         });
         panel.Children.Add(new TextBlock
         {
-            Text = "Voulez-vous créer automatiquement plusieurs packages numérotés dans le même dossier ? Les Sims 3 les chargera ensemble.",
+            Text = L.T("Voulez-vous créer automatiquement plusieurs packages numérotés dans le même dossier ? Les Sims 3 les chargera ensemble.", "Would you like to create several numbered packages in the same folder? The Sims 3 will load them together."),
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush.Parse("#173A76")
         });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button
         {
-            Content = "Annuler",
+            Content = L.T("Annuler", "Cancel"),
             Padding = new Thickness(14, 8),
             Background = Brush.Parse("#DFE9F7"),
             BorderBrush = Brush.Parse("#9AB7DA"),
@@ -52,7 +52,7 @@ public sealed class SplitDialog : Window
         buttons.Children.Add(cancel);
         var split = new Button
         {
-            Content = "Diviser et fusionner",
+            Content = L.T("Diviser et fusionner", "Split and merge"),
             Padding = new Thickness(14, 8),
             Background = Brush.Parse("#78D9A3"),
             BorderBrush = Brush.Parse("#D5FFE6"),

@@ -18,7 +18,7 @@ public sealed class UpdatesDialog : Window
 
     private UpdatesDialog(IReadOnlyList<PackageUpdate> updates, Func<PackageUpdate, bool> preselect)
     {
-        Title = "Mises à jour détectées";
+        Title = L.T("Mises à jour détectées", "Updates detected");
         Width = 880;
         Height = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -39,8 +39,8 @@ public sealed class UpdatesDialog : Window
             Child = new TextBlock
             {
                 Text = updates.Count == 1
-                    ? "Un package de la liste ressemble à une version plus ancienne d’un autre. Décoche ce que tu veux garder."
-                    : $"{updates.Count:N0} packages de la liste ressemblent à des versions plus anciennes d’autres packages. Décoche ce que tu veux garder.",
+                    ? L.T("Un package de la liste ressemble à une version plus ancienne d’un autre. Décoche ce que tu veux garder.", "A package appears to be an older version of another. Uncheck any you want to keep.")
+                    : L.T($"{updates.Count:N0} packages de la liste ressemblent à des versions plus anciennes d’autres packages. Décoche ce que tu veux garder.", $"{updates.Count:N0} packages appear to be older versions of others. Uncheck any you want to keep."),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = Brushes.White,
                 FontWeight = FontWeight.SemiBold
@@ -59,22 +59,22 @@ public sealed class UpdatesDialog : Window
             var details = new StackPanel { Spacing = 2 };
             details.Children.Add(new TextBlock
             {
-                Text = $"Retirer  {update.Older.Name}",
+                Text = L.T($"Retirer  {update.Older.Name}", $"Remove  {update.Older.Name}"),
                 FontWeight = FontWeight.SemiBold,
                 Foreground = Brush.Parse("#173A76"),
                 TextWrapping = TextWrapping.Wrap
             });
             details.Children.Add(new TextBlock
             {
-                Text = $"remplacé par  {update.Newer.Name}",
+                Text = L.T($"remplacé par  {update.Newer.Name}", $"replaced by  {update.Newer.Name}"),
                 Foreground = Brush.Parse("#2A5390"),
                 TextWrapping = TextWrapping.Wrap
             });
             details.Children.Add(new TextBlock
             {
                 Text = update.Confidence == UpdateConfidence.Confident
-                    ? $"Même mod : {update.Reason}, {update.SharedText}."
-                    : $"À vérifier : {update.Reason}, {update.SharedText}.",
+                    ? L.T($"Même mod : {update.Reason}, {update.SharedText}.", $"Same mod: {update.Reason}, {update.SharedText}.")
+                    : L.T($"À vérifier : {update.Reason}, {update.SharedText}.", $"Review: {update.Reason}, {update.SharedText}."),
                 FontSize = 12,
                 Foreground = Brush.Parse(update.Confidence == UpdateConfidence.Confident ? "#3A6AA8" : "#8A6200"),
                 TextWrapping = TextWrapping.Wrap
@@ -96,13 +96,13 @@ public sealed class UpdatesDialog : Window
         Grid.SetRow(scroll, 1);
         panel.Children.Add(scroll);
 
-        var remove = Button("Retirer les versions cochées", "#78D9A3", "#113D2A");
+        var remove = Button(L.T("Retirer les versions cochées", "Remove selected versions"), "#78D9A3", "#113D2A");
         remove.Click += (_, _) =>
         {
             _result = _rows.Where(row => row.Box.IsChecked == true).Select(row => row.Update).ToList();
             Close();
         };
-        var keep = Button("Tout garder", "#A8D1FF", "#173A76");
+        var keep = Button(L.T("Tout garder", "Keep all"), "#A8D1FF", "#173A76");
         keep.Click += (_, _) => { _result = []; Close(); };
         var buttons = new StackPanel
         {

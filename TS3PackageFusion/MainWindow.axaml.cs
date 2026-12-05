@@ -25,6 +25,20 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = L.T("TS3 Package Fusion - Gestionnaire de packages", "TS3 Package Fusion - Package Manager");
+        Localized1.Content = L.T("Ajouter des packages", "Add packages");
+        Localized2.Content = L.T("Importer des Sims3Pack", "Import Sims3Packs");
+        Localized3.Text = L.T("PACKAGES À FUSIONNER", "PACKAGES TO MERGE");
+        Localized4.Text = L.T("Choisis les fichiers à fusionner", "Choose files to merge");
+        MergeProgressText.Text = L.T("Fusion en préparation...", "Preparing merge...");
+        Localized6.Content = L.T("Retirer la sélection", "Remove selected");
+        Localized7.Text = L.T("1. Glisse ou ajoute tes packages et tes Sims3Pack", "1. Drop or add packages and Sims3Packs");
+        Localized8.Text = L.T("2. Vérifie les conflits", "2. Review conflicts");
+        Localized9.Text = L.T("3. Lance la fusion", "3. Start the merge");
+        Localized10.Content = L.T("Fusionner et enregistrer", "Merge and save");
+        Localized11.Text = L.T("Les fichiers originaux ne sont jamais modifiés.", "Original files are never modified.");
+        Localized12.Text = L.T("Dépose tes fichiers ici", "Drop your files here");
+        Localized13.Text = L.T(".package, .sims3pack ou dossiers", ".package, .sims3pack or folders");
         AddHandler(DragDrop.DragEnterEvent, OnDragOver);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DragLeaveEvent, (_, _) => DropOverlay.IsVisible = false);
@@ -57,11 +71,11 @@ public partial class MainWindow : Window
             if (Directory.Exists(path))
             {
                 try { files.AddRange(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories).Where(IsSupportedFile).OrderBy(f => f, StringComparer.OrdinalIgnoreCase)); }
-                catch (Exception ex) { Status.Text = $"Lecture du dossier impossible : {ex.Message}"; }
+                catch (Exception ex) { Status.Text = L.T($"Lecture du dossier impossible : {ex.Message}", $"Could not read folder: {ex.Message}"); }
             }
             else if (File.Exists(path) && IsSupportedFile(path)) files.Add(path);
         }
-        if (files.Count == 0) { Status.Text = "Aucun fichier .package ou .sims3pack trouvé."; return; }
+        if (files.Count == 0) { Status.Text = L.T("Aucun fichier .package ou .sims3pack trouvé.", "No .package or .sims3pack files found."); return; }
 
         var before = _packages.Count;
         foreach (var file in files)
@@ -72,7 +86,7 @@ public partial class MainWindow : Window
         Refresh();
         await UpdateInitialConflictsAsync();
         await RefreshUpdatesAsync(offerToRemove: true);
-        Status.Text = $"{_packages.Count - before} package(s) ajouté(s). Total : {_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} ressources";
+        Status.Text = L.T($"{_packages.Count - before} package(s) ajouté(s). Total : {_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} ressources", $"{_packages.Count - before} package(s) added. Total: {_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} resources");
     }
 
     private static bool IsSupportedFile(string path) =>
@@ -83,11 +97,11 @@ public partial class MainWindow : Window
         var imported = 0;
         try
         {
-            Status.Text = $"Extraction de {System.IO.Path.GetFileName(path)}…";
+            Status.Text = L.T($"Extraction de {System.IO.Path.GetFileName(path)}…", $"Extracting {System.IO.Path.GetFileName(path)}…");
             var packages = await Task.Run(() => Sims3PackExtractor.ExtractPackages(path, ExtractionRoot));
             foreach (var package in packages) { await AddPackage(package); imported++; }
         }
-        catch (Exception ex) { Status.Text = $"Import Sims3Pack impossible : {ex.Message}"; }
+        catch (Exception ex) { Status.Text = L.T($"Import Sims3Pack impossible : {ex.Message}", $"Could not import Sims3Pack: {ex.Message}"); }
         return imported;
     }
 
@@ -115,11 +129,11 @@ public partial class MainWindow : Window
         if (path is null || _packages.Any(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase))) return;
         try
         {
-            Status.Text = $"Lecture de {System.IO.Path.GetFileName(path)}…";
+            Status.Text = L.T($"Lecture de {System.IO.Path.GetFileName(path)}…", $"Reading {System.IO.Path.GetFileName(path)}…");
             _packages.Add(await Task.Run(() => PackageDocument.Read(path)));
             _lastConflictChoices.Clear();
         }
-        catch (Exception ex) { Status.Text = $"Impossible d’ouvrir {System.IO.Path.GetFileName(path)} : {ex.Message}"; }
+        catch (Exception ex) { Status.Text = L.T($"Impossible d’ouvrir {System.IO.Path.GetFileName(path)} : {ex.Message}", $"Could not open {System.IO.Path.GetFileName(path)}: {ex.Message}"); }
     }
 
     private async void ImportSims3Packs(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -138,7 +152,7 @@ public partial class MainWindow : Window
         Refresh();
         await UpdateInitialConflictsAsync();
         await RefreshUpdatesAsync(offerToRemove: true);
-        if (imported > 0) Status.Text = $"{imported} package(s) extrait(s) et ajouté(s).";
+        if (imported > 0) Status.Text = L.T($"{imported} package(s) extrait(s) et ajouté(s).", $"{imported} package(s) extracted and added.");
     }
 
     private async void RemoveSelected(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -155,7 +169,7 @@ public partial class MainWindow : Window
 
     private async void MergePackages(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (_packages.Count == 0) { Status.Text = "Ajoutez au moins un package."; return; }
+        if (_packages.Count == 0) { Status.Text = L.T("Ajoutez au moins un package.", "Add at least one package."); return; }
         var choices = new Dictionary<int, ConflictAction>();
         var winners = new Dictionary<ResourceKey, (int Source, PackageEntry Entry)>();
         var id = 0;
@@ -171,7 +185,7 @@ public partial class MainWindow : Window
                 : ignoreAllFollowing
                     ? new ConflictDecision(ConflictAction.KeepExisting, false)
                     : await ConflictDialog.Show(this, _packages[previous.Source].Name, _packages[source].Name, key, id + 1);
-            if (decision is null) { Status.Text = "Fusion annulée."; return; }
+            if (decision is null) { Status.Text = L.T("Fusion annulée.", "Merge cancelled."); return; }
             choices[id++] = decision.Action;
             if (decision.Action == ConflictAction.KeepNew) winners[key] = (source, entry);
             if (decision.IgnoreAllFollowing) ignoreAllFollowing = true;
@@ -186,26 +200,26 @@ public partial class MainWindow : Window
         try
         {
             var split = await Task.Run(() => Dbpf.RequiresSplit(_packages, choices));
-            if (split && !await SplitDialog.Ask(this)) { Status.Text = "Fusion annulée."; return; }
+            if (split && !await SplitDialog.Ask(this)) { Status.Text = L.T("Fusion annulée.", "Merge cancelled."); return; }
             MergeProgressArea.IsVisible = true;
             MergeProgressBar.Value = 0;
             MergeProgressPercent.Text = "0 %";
-            MergeProgressText.Text = "Fusion en préparation...";
+            MergeProgressText.Text = L.T("Fusion en préparation...", "Preparing merge...");
             var progress = new Progress<MergeProgress>(UpdateMergeProgress);
-            Status.Text = "Fusion et vérification en cours...";
+            Status.Text = L.T("Fusion et vérification en cours...", "Merging and checking...");
             var result = await Task.Run(() => split
                 ? Dbpf.MergeSplitAtomically(_packages, output, choices, progress)
                 : Dbpf.MergeAtomically(_packages, output, choices, progress));
             _lastConflictChoices.Clear();
             foreach (var pair in choices) _lastConflictChoices[pair.Key] = pair.Value == ConflictAction.KeepNew;
-            Status.Text = $"Terminé : {result.Resources:N0} ressources, {result.Conflicts:N0} conflit(s), {result.Files} fichier(s).";
+            Status.Text = L.T($"Terminé : {result.Resources:N0} ressources, {result.Conflicts:N0} conflit(s), {result.Files} fichier(s).", $"Done: {result.Resources:N0} resources, {result.Conflicts:N0} conflict(s), {result.Files} file(s).");
             MergeProgressBar.Value = 100;
             MergeProgressPercent.Text = "100 %";
-            MergeProgressText.Text = "Fusion terminée.";
+            MergeProgressText.Text = L.T("Fusion terminée.", "Merge complete.");
         }
         catch (Exception ex)
         {
-            Status.Text = $"Fusion impossible : {ex.Message}";
+            Status.Text = L.T($"Fusion impossible : {ex.Message}", $"Merge failed: {ex.Message}");
             MergeProgressArea.IsVisible = false;
         }
     }
@@ -214,7 +228,7 @@ public partial class MainWindow : Window
     {
         PackageList.ItemsSource = null;
         PackageList.ItemsSource = _packages;
-        Status.Text = $"{_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} ressources";
+        Status.Text = L.T($"{_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} ressources", $"{_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} resources");
     }
 
     private async Task UpdateInitialConflictsAsync()
@@ -222,7 +236,7 @@ public partial class MainWindow : Window
         var snapshot = _packages.ToArray();
         _initialConflicts = await Task.Run(() => FindInitialConflicts(snapshot));
         ConflictNotice.IsVisible = _initialConflicts.Count > 0;
-        ConflictNoticeText.Text = $"⚠ {_initialConflicts.Count:N0} conflit(s) potentiel(s) détecté(s). Cliquer pour afficher les packages concernés.";
+        ConflictNoticeText.Text = L.T($"⚠ {_initialConflicts.Count:N0} conflit(s) potentiel(s) détecté(s). Cliquer pour afficher les packages concernés.", $"⚠ {_initialConflicts.Count:N0} potential conflict(s) detected. Click to view the packages.");
     }
 
     private static List<InitialConflict> FindInitialConflicts(IReadOnlyList<PackageDocument> packages)
@@ -247,7 +261,7 @@ public partial class MainWindow : Window
         var snapshot = _packages.ToArray();
         _updates = await Task.Run(() => UpdateDetector.Find(snapshot));
         foreach (var package in _packages) package.Note = null;
-        foreach (var update in _updates) update.Older.Note = $"ancienne version de {update.Newer.Name}";
+        foreach (var update in _updates) update.Older.Note = L.T($"ancienne version de {update.Newer.Name}", $"older version of {update.Newer.Name}");
         Refresh();
 
         UpdateNotice.IsVisible = _updates.Count > 0;
@@ -255,8 +269,8 @@ public partial class MainWindow : Window
         {
             var sure = _updates.Count(update => update.Confidence == UpdateConfidence.Confident);
             UpdateNoticeText.Text = _updates.Count == 1
-                ? "🔄 1 package ressemble à une version plus ancienne d’un autre. Cliquer pour choisir."
-                : $"🔄 {_updates.Count:N0} packages ressemblent à des versions plus anciennes ({sure:N0} sans ambiguïté). Cliquer pour choisir.";
+                ? L.T("🔄 1 package ressemble à une version plus ancienne d’un autre. Cliquer pour choisir.", "🔄 1 package appears to be an older version of another. Click to choose.")
+                : L.T($"🔄 {_updates.Count:N0} packages ressemblent à des versions plus anciennes ({sure:N0} sans ambiguïté). Cliquer pour choisir.", $"🔄 {_updates.Count:N0} packages appear to be older versions ({sure:N0} unambiguous). Click to choose.");
         }
 
         var fresh = _updates.Where(update => !_answeredUpdates.Contains(Pair(update))).ToList();
@@ -274,7 +288,7 @@ public partial class MainWindow : Window
         foreach (var update in shown) _answeredUpdates.Add(Pair(update));
         if (toRemove.Count == 0)
         {
-            Status.Text = $"{shown.Count} mise(s) à jour signalée(s), aucun package retiré.";
+            Status.Text = L.T($"{shown.Count} mise(s) à jour signalée(s), aucun package retiré.", $"{shown.Count} update(s) found; no packages removed.");
             return;
         }
         foreach (var update in toRemove) _packages.Remove(update.Older);
@@ -282,7 +296,7 @@ public partial class MainWindow : Window
         Refresh();
         await UpdateInitialConflictsAsync();
         await RefreshUpdatesAsync(offerToRemove: false);
-        Status.Text = $"{toRemove.Count} ancienne(s) version(s) retirée(s). Total : {_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} ressources";
+        Status.Text = L.T($"{toRemove.Count} ancienne(s) version(s) retirée(s). Total : {_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} ressources", $"{toRemove.Count} older version(s) removed. Total: {_packages.Count} package(s), {_packages.Sum(p => p.Entries.Count):N0} resources");
     }
 
     private async void ShowUpdates(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => await AskAboutUpdatesAsync();
@@ -298,13 +312,13 @@ public partial class MainWindow : Window
         MergeProgressBar.Value = percent;
         MergeProgressPercent.Text = $"{percent} %";
         MergeProgressText.Text = progress.TotalFiles > 1
-            ? $"Création du fichier {progress.CurrentFile} sur {progress.TotalFiles} : {FormatBytes(progress.CopiedBytes)} sur {FormatBytes(progress.TotalBytes)}"
-            : $"Fusion : {FormatBytes(progress.CopiedBytes)} sur {FormatBytes(progress.TotalBytes)}";
+            ? L.T($"Création du fichier {progress.CurrentFile} sur {progress.TotalFiles} : {FormatBytes(progress.CopiedBytes)} sur {FormatBytes(progress.TotalBytes)}", $"Creating file {progress.CurrentFile} of {progress.TotalFiles}: {FormatBytes(progress.CopiedBytes)} of {FormatBytes(progress.TotalBytes)}")
+            : L.T($"Fusion : {FormatBytes(progress.CopiedBytes)} sur {FormatBytes(progress.TotalBytes)}", $"Merging: {FormatBytes(progress.CopiedBytes)} of {FormatBytes(progress.TotalBytes)}");
     }
 
     private static string FormatBytes(ulong value)
     {
-        string[] units = ["octets", "Ko", "Mo", "Go"];
+        string[] units = L.IsFrench ? ["octets", "Ko", "Mo", "Go"] : ["bytes", "KB", "MB", "GB"];
         var amount = (double)value;
         var unit = 0;
         while (amount >= 1024 && unit < units.Length - 1) { amount /= 1024; unit++; }

@@ -16,13 +16,13 @@ public static class Sims3PackExtractor
     {
         using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         using var reader = new BinaryReader(source, Encoding.ASCII, leaveOpen: true);
-        if (source.Length < 17) throw new InvalidDataException("Fichier Sims3Pack trop court.");
+        if (source.Length < 17) throw new InvalidDataException(L.T("Fichier Sims3Pack trop court.", "Sims3Pack file is too short."));
         _ = reader.ReadUInt32();
-        if (Encoding.ASCII.GetString(reader.ReadBytes(7)) != "TS3Pack") throw new InvalidDataException("Ce fichier n’est pas un Sims3Pack valide.");
+        if (Encoding.ASCII.GetString(reader.ReadBytes(7)) != "TS3Pack") throw new InvalidDataException(L.T("Ce fichier n’est pas un Sims3Pack valide.", "This is not a valid Sims3Pack file."));
         _ = reader.ReadUInt16();
         var manifestLength = reader.ReadInt32();
         if (manifestLength < 1 || manifestLength > source.Length - source.Position || manifestLength > 64 * 1024 * 1024)
-            throw new InvalidDataException("Manifeste Sims3Pack invalide.");
+            throw new InvalidDataException(L.T("Manifeste Sims3Pack invalide.", "Invalid Sims3Pack manifest."));
 
         var manifest = reader.ReadBytes(manifestLength);
         var dataStart = source.Position;
@@ -56,10 +56,10 @@ public static class Sims3PackExtractor
             var offsetText = node.Elements().FirstOrDefault(x => x.Name.LocalName == "Offset")?.Value;
             var lengthText = node.Elements().FirstOrDefault(x => x.Name.LocalName == "Length")?.Value;
             if (!long.TryParse(offsetText, out var offset) || !long.TryParse(lengthText, out var length) || offset < 0 || length <= 0 || offset > dataLength || length > dataLength - offset)
-                throw new InvalidDataException($"Entrée Sims3Pack invalide : {name}.");
+                throw new InvalidDataException(L.T($"Entrée Sims3Pack invalide : {name}.", $"Invalid Sims3Pack entry: {name}."));
             entries.Add(new Sims3PackEntry(name, offset, length));
         }
-        if (entries.Count == 0) throw new InvalidDataException("Ce Sims3Pack ne contient aucun fichier .package.");
+        if (entries.Count == 0) throw new InvalidDataException(L.T("Ce Sims3Pack ne contient aucun fichier .package.", "This Sims3Pack contains no .package files."));
         return entries;
     }
 
@@ -85,7 +85,7 @@ public static class Sims3PackExtractor
         while (length > 0)
         {
             var read = input.Read(buffer, 0, (int)Math.Min(buffer.Length, length));
-            if (read == 0) throw new EndOfStreamException("Sims3Pack tronqué pendant l’extraction.");
+            if (read == 0) throw new EndOfStreamException(L.T("Sims3Pack tronqué pendant l’extraction.", "Sims3Pack truncated during extraction."));
             output.Write(buffer, 0, read);
             length -= read;
         }

@@ -80,7 +80,7 @@ public static class Dbpf
 
     public static byte[] ReadResource(PackageDocument document, PackageEntry entry)
     {
-        if (entry.Size > int.MaxValue) throw new InvalidDataException("La ressource est trop grande pour être chargée en mémoire.");
+        if (entry.Size > int.MaxValue) throw new InvalidDataException(L.T("La ressource est trop grande pour être chargée en mémoire.", "The resource is too large to load into memory."));
         var bytes = new byte[(int)entry.Size];
         using var stream = OpenResourceStream(document);
         stream.Position = entry.Offset;
@@ -90,15 +90,15 @@ public static class Dbpf
 
     private static uint U(byte[] bytes, int position)
     {
-        if (position < 0 || position > bytes.Length - 4) throw new InvalidDataException("Index DBPF tronqué.");
+        if (position < 0 || position > bytes.Length - 4) throw new InvalidDataException(L.T("Index DBPF tronqué.", "Truncated DBPF index."));
         return BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(position, 4));
     }
 
     public static PackageDocument Read(string path)
     {
         var info = new FileInfo(path);
-        if (!info.Exists) throw new FileNotFoundException("Fichier introuvable.", path);
-        if ((ulong)info.Length > MaxDbpfBytes) throw new InvalidDataException("Le package dépasse la limite de 4 Go du format DBPF.");
+        if (!info.Exists) throw new FileNotFoundException(L.T("Fichier introuvable.", "File not found."), path);
+        if ((ulong)info.Length > MaxDbpfBytes) throw new InvalidDataException(L.T("Le package dépasse la limite de 4 Go du format DBPF.", "The package exceeds the 4 GB DBPF format limit."));
 
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, FileOptions.SequentialScan);
         var header = new byte[96];
@@ -110,17 +110,17 @@ public static class Dbpf
         var indexOffset = U(header, 64);
         var start = indexOffset != 0 ? indexOffset : U(header, 40);
         if (count == 0) return new PackageDocument { Path = path };
-        if (start < 96 || (ulong)start > (ulong)info.Length || (ulong)size > (ulong)info.Length - start) throw new InvalidDataException("Index DBPF invalide.");
-        if (size > int.MaxValue) throw new InvalidDataException("L’index DBPF est trop grand pour être chargé.");
+        if (start < 96 || (ulong)start > (ulong)info.Length || (ulong)size > (ulong)info.Length - start) throw new InvalidDataException(L.T("Index DBPF invalide.", "Invalid DBPF index."));
+        if (size > int.MaxValue) throw new InvalidDataException(L.T("L’index DBPF est trop grand pour être chargé.", "The DBPF index is too large to load."));
 
         stream.Position = start;
         var index = new byte[(int)size];
         ReadExactly(stream, index, index.Length);
         var flags = U(index, 0);
-        if ((flags & ~7u) != 0) throw new InvalidDataException("Variante DBPF non prise en charge.");
+        if ((flags & ~7u) != 0) throw new InvalidDataException(L.T("Variante DBPF non prise en charge.", "Unsupported DBPF variant."));
         var shared = ((flags & 1) != 0 ? 1 : 0) + ((flags & 2) != 0 ? 1 : 0) + ((flags & 4) != 0 ? 1 : 0);
         var minimumSize = 4L + shared * 4L + (long)count * (32L - shared * 4L);
-        if (size < minimumSize) throw new InvalidDataException("Index DBPF tronqué ou nombre de ressources incohérent.");
+        if (size < minimumSize) throw new InvalidDataException(L.T("Index DBPF tronqué ou nombre de ressources incohérent.", "Truncated DBPF index or inconsistent resource count."));
 
         var position = 4;
         uint? type = null, group = null, high = null;
@@ -138,7 +138,7 @@ public static class Dbpf
             var fileSize = U(index, position) & 0x7fffffff; position += 4;
             var memorySize = U(index, position); position += 4;
             var packed = U(index, position); position += 4;
-            if ((ulong)offset + fileSize > (ulong)info.Length) throw new InvalidDataException("Ressource DBPF hors limites.");
+            if ((ulong)offset + fileSize > (ulong)info.Length) throw new InvalidDataException(L.T("Ressource DBPF hors limites.", "DBPF resource out of bounds."));
             entries.Add(new PackageEntry { Key = new ResourceKey(resourceType, resourceGroup, resourceHigh, low), Offset = offset, Size = fileSize, MemorySize = memorySize, Packed = packed });
         }
         return new PackageDocument { Path = path, Entries = entries };
@@ -147,7 +147,7 @@ public static class Dbpf
     public static MergeResult MergeAtomically(IReadOnlyList<PackageDocument> documents, string output, IReadOnlyDictionary<int, ConflictAction> choices, IProgress<MergeProgress>? progress = null)
     {
         var kept = ResolveResources(documents, choices, out var conflicts);
-        if (EstimateSize(kept) > MaxSims3PackageBytes) throw new InvalidDataException("La fusion dépasse la limite de 2 Go compatible avec Les Sims 3 : crée plusieurs packages.");
+        if (EstimateSize(kept) > MaxSims3PackageBytes) throw new InvalidDataException(L.T("La fusion dépasse la limite de 2 Go compatible avec Les Sims 3 : crée plusieurs packages.", "The merge exceeds the 2 GB limit compatible with The Sims 3: create multiple packages."));
         var totalBytes = PayloadSize(kept);
         ulong copiedBytes = 0;
         ulong lastReported = 0;
@@ -184,7 +184,7 @@ public static class Dbpf
 
             if (group.Count == 0 && 96UL + 4UL + 32UL + resource.Entry.Size > MaxSims3PackageBytes)
             {
-                throw new InvalidDataException("Une ressource dépasse à elle seule la limite de 2 Go compatible avec Les Sims 3 et ne peut pas être divisée.");
+                throw new InvalidDataException(L.T("Une ressource dépasse à elle seule la limite de 2 Go compatible avec Les Sims 3 et ne peut pas être divisée.", "A single resource exceeds the 2 GB limit compatible with The Sims 3 and cannot be split."));
             }
             group.Add(resource);
             payload += resource.Entry.Size;
@@ -227,7 +227,7 @@ public static class Dbpf
             {
                 var current = kept[existing];
                 if (ResourcesEquivalent(current.Document, current.Entry, document, entry)) continue;
-                if (!choices.TryGetValue(conflicts, out var action)) throw new InvalidOperationException("Décision de conflit manquante.");
+                if (!choices.TryGetValue(conflicts, out var action)) throw new InvalidOperationException(L.T("Décision de conflit manquante.", "Missing conflict decision."));
                 if (action == ConflictAction.KeepNew) kept[existing] = (document, entry);
                 conflicts++;
             }
@@ -253,7 +253,7 @@ public static class Dbpf
     private static void WritePackage(IReadOnlyList<(PackageDocument Document, PackageEntry Entry)> resources, string output, Action<uint>? onBytesCopied = null)
     {
         var fullOutput = System.IO.Path.GetFullPath(output);
-        var directory = System.IO.Path.GetDirectoryName(fullOutput) ?? throw new InvalidOperationException("Dossier de sortie invalide.");
+        var directory = System.IO.Path.GetDirectoryName(fullOutput) ?? throw new InvalidOperationException(L.T("Dossier de sortie invalide.", "Invalid output folder."));
         if (!Directory.Exists(directory)) throw new DirectoryNotFoundException(directory);
         var temporary = System.IO.Path.Combine(directory, $".{System.IO.Path.GetFileName(output)}.{Guid.NewGuid():N}.ts3pf-tmp");
         try
@@ -326,7 +326,7 @@ public static class Dbpf
         while (offset < count)
         {
             var read = stream.Read(buffer, offset, count - offset);
-            if (read == 0) throw new EndOfStreamException("Lecture DBPF incomplète.");
+            if (read == 0) throw new EndOfStreamException(L.T("Lecture DBPF incomplète.", "Incomplete DBPF read."));
             offset += read;
         }
     }

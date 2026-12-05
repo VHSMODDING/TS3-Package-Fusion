@@ -17,7 +17,7 @@ public sealed class InitialConflictsDialog : Window
 {
     private InitialConflictsDialog(IReadOnlyList<InitialConflict> conflicts)
     {
-        Title = "Ressources similaires détectées";
+        Title = L.T("Ressources similaires détectées", "Similar resources detected");
         Width = 850;
         Height = 560;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -38,7 +38,7 @@ public sealed class InitialConflictsDialog : Window
             Padding = new Thickness(14, 10),
             Child = new TextBlock
             {
-                Text = $"{conflicts.Count:N0} ressource(s) existent dans plusieurs packages. La fusion demandera quoi conserver.",
+                Text = L.T($"{conflicts.Count:N0} ressource(s) existent dans plusieurs packages. La fusion demandera quoi conserver.", $"{conflicts.Count:N0} resource(s) exist in multiple packages. You will be asked what to keep during the merge."),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = Brushes.White,
                 FontWeight = FontWeight.SemiBold
@@ -56,7 +56,7 @@ public sealed class InitialConflictsDialog : Window
         panel.Children.Add(list);
         var close = new Button
         {
-            Content = "Fermer",
+            Content = L.T("Fermer", "Close"),
             HorizontalAlignment = HorizontalAlignment.Right,
             Padding = new Thickness(14, 8),
             Background = Brush.Parse("#A8D1FF"),
